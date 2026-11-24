@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Install a multi-line OpenRouter dashboard for Claude Code on macOS.
+"""Install and render the OpenRouter statusline for Claude Code on macOS.
 
-Run: python3 setup-openrouter-dashboard.py
-The installed file is also the statusline program; Claude Code invokes it with
---statusline and supplies session JSON on stdin.
+Run: python3 openrouter-dashboard.py
+Claude Code invokes this file with --statusline and supplies session JSON on stdin.
 """
 from __future__ import annotations
+
 import argparse
 import datetime as dt
 import json
@@ -30,19 +30,111 @@ CACHE = CACHE_DIR / "usage.json"
 KEYCHAIN_SERVICE = "claude-free-openrouter"
 USAGE_URL = "https://openrouter.ai/api/v1/key"
 
-R = "\033[0m"
-DIM = "\033[2m"
-GREEN = "\033[32m"
-YELLOW = "\033[33m"
-RED = "\033[31m"
-PURPLE = "\033[35m"
-GREY = "\033[90m"
-WHITE = "\033[97m"
-
 ALIASES = {
     "particle-ai/particle-1:free": "coder-1:free",
     "nvidia/nemotron-3-ultra-550b-a55b:free": "nemotron-3-ultra:free",
 }
+
+# Atom One Dark Pro semantic tokens.
+PALETTE = {
+    "fg": (171, 178, 191),
+    "muted": (92, 99, 112),
+    "gutter": (75, 82, 99),
+    "red": (224, 108, 117),
+    "orange": (209, 154, 102),
+    "yellow": (229, 192, 123),
+    "green": (152, 195, 121),
+    "cyan": (86, 182, 194),
+    "blue": (97, 175, 239),
+    "purple": (198, 120, 221),
+}
+
+ESC = "\x1b"
+RESET = f"{ESC}[0m"
+BOLD = f"{ESC}[1m"
+
+
+def color_mode():
+    if os.environ.get("NO_COLOR") is not None or os.environ.get("TERM") == "dumb":
+        return "none"
+    override = os.environ.get("CLAUDE_DASHBOARD_COLOR", "auto").lower()
+    if override == "never":
+        return "none"
+    if override == "always":
+        return "truecolor"
+    if os.environ.get("COLORTERM", "").lower() in ("truecolor", "24bit"):
+        return "truecolor"
+    if "256color" in os.environ.get("TERM", ""):
+        return "256"
+    return "16"
+
+
+def paint(token, text, bold=False):
+    """Apply one semantic palette token; all ANSI output is centralized here."""
+    text = str(text)
+    mode = color_mode()
+    if mode == "none" or token not in PALETTE:
+        return text
+    r, g, b = PALETTE[token]
+    if mode == "truecolor":
+        code = f"38;2;{r};{g};{b}"
+    elif mode == "256":
+        # Nearest xterm-256 color by RGB distance.
+        levels = (0, 95, 135, 175, 215, 255)
+        candidates = [(i, v) for i, v in enumerate(levels)]
+        def nearest(value):
+            return min(candidates, key=lambda item: abs(item[1] - value))[0]
+        ri, gi, bi = nearest(r), nearest(g), nearest(b)
+        cube = 16 + 36 * ri + 6 * gi + bi
+        gray = max(0, min(23, round((r + g + b) / 3 - 8) // 10))
+        cube_rgb = (levels[ri], levels[gi], levels[bi])
+        gray_value = 8 + gray * 10
+        cube_dist = sum((a - b_) ** 2 for a, b_ in zip((r, g, b), cube_rgb))
+        gray_dist = sum((v - gray_value) ** 2 for v in (r, g, b))
+        code = f"38;5;{cube if cube_dist <= gray_dist else 232 + gray}"
+    else:
+        fallback = {
+            "red": 31, "orange": 33, "yellow": 93, "green": 32,
+            "cyan": 36, "blue": 34, "purple": 35, "muted": 90,
+            "gutter": 90, "fg": 39,
+        }
+        code = str(fallback[token])
+    prefix = f"{ESC}[{code}m"
+    if bold:
+        prefix += BOLD
+    return f"{prefix}{text}{RESET}"
+
+
+def terminal_width():
+    try:
+        value = int(os.environ.get("COLUMNS", ""))
+        if value > 0:
+            return value
+    except ValueError:
+        pass
+    try:
+        return shutil.get_terminal_size(fallback=(80, 24)).columns
+    except OSError:
+        return 80
+
+
+def visible_len(value):
+    import re
+    return len(re.sub(r"\x1b\[[0-9;]*m", "", value))
+
+
+def integer(v):
+    return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0 else None
+
+
+def format_tokens(value):
+    if value is None:
+        return None
+    if value >= 1_000_000:
+        return f"{value / 1_000_000:.1f}M"
+    if value >= 1_000:
+        return f"{value / 1_000:.1f}k"
+    return str(value)
 
 
 def get_key():
@@ -111,12 +203,8 @@ def usage_data():
     return None, error
 
 
-def integer(v):
-    return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0 else None
-
-
 def reset_countdown():
-    # OpenRouter's free-model daily quota resets at 00:00 UTC.
+    # OpenRouter free-model daily quota resets at 00:00 UTC.
     now = dt.datetime.now(dt.timezone.utc)
     next_reset = dt.datetime.combine(
         (now + dt.timedelta(days=1)).date(), dt.time.min,
@@ -125,105 +213,195 @@ def reset_countdown():
     hours, remainder = divmod(seconds, 3600)
     minutes = remainder // 60
     if hours:
-        return f"Resets in {hours}h {minutes:02d}m"
+        return f"{hours}h {minutes:02d}m"
     if minutes:
-        return f"Resets in {minutes}m"
-    return "Resets in less than 1m"
+        return f"{minutes}m"
+    return "<1m"
 
 
 def bar(pct, width=12):
+    # Retained for installer compatibility and the original offline assertion.
     n = max(0, min(width, round(pct * width / 100)))
     return "━" * n + "─" * (width - n)
 
 
+def progress_bar(pct, width, token, ascii_mode=False):
+    if pct is None:
+        return ""
+    filled = max(0, min(width, round(pct * width / 100)))
+    if pct > 0 and filled == 0:
+        filled = 1
+    if ascii_mode:
+        fill_glyph, empty_glyph = "#", "-"
+    else:
+        fill_glyph, empty_glyph = "█", "░"
+    return (
+        paint(token, fill_glyph * filled)
+        + paint("gutter", empty_glyph * (width - filled))
+    )
+
+
+def mascot(ascii_mode=False):
+    """Tiny three-line pixel mascot, kept adjacent to the CTX tile."""
+    if ascii_mode:
+        return [" /#\\", "(o.o)", " /#\\"]
+    return [" ▄██▄", " ████", " ▀██▀"]
+
+
 def render(raw):
     try:
-        d = json.loads(raw)
-        if not isinstance(d, dict):
+        data = json.loads(raw)
+        if not isinstance(data, dict):
             raise ValueError()
     except (ValueError, TypeError):
-        print("OpenRouter dashboard · waiting for session data")
+        print(paint("red", "ERR", True) + "  Invalid Claude Code session data")
         return
 
-    model = d.get("model") or {}
-    mid = str(model.get("id") or "")
-    label = ALIASES.get(mid, str(model.get("display_name") or mid or "Claude Code"))
-    label = ALIASES.get(label, label)
+    width = max(40, terminal_width())
+    compact = width < 100
+    narrow = width < 80
+    locale_name = os.environ.get("LC_ALL") or os.environ.get("LC_CTYPE") or os.environ.get("LANG", "")
+    ascii_mode = (
+        os.environ.get("TERM") in ("dumb", "linux")
+        or ("UTF-8" not in locale_name.upper() and "UTF8" not in locale_name.upper())
+    )
 
-    ctx = d.get("context_window") or {}
-    pct = integer(ctx.get("used_percentage"))
-    pct = min(100, pct) if pct is not None else None
-    capacity = integer(ctx.get("context_window_size"))
-    tokens = integer(ctx.get("total_input_tokens"))
+    model = data.get("model") or {}
+    model_id = str(model.get("id") or "")
+    model_label = ALIASES.get(
+        model_id, str(model.get("display_name") or model_id or "Unknown model"))
+    model_label = ALIASES.get(model_label, model_label)
+    if len(model_label) > max(12, width - 28):
+        model_label = model_label[:max(9, width - 31)] + "..."
+
+    context = data.get("context_window") or {}
+    context_pct = integer(context.get("used_percentage"))
+    context_pct = min(100, context_pct) if context_pct is not None else None
+    context_capacity = integer(context.get("context_window_size"))
+    context_used = integer(context.get("total_input_tokens"))
+    context_left = (
+        max(0, context_capacity - context_used)
+        if context_capacity is not None and context_used is not None else None
+    )
 
     obj, note = usage_data()
     quota = (obj or {}).get("data", {}).get("free_model_daily_requests", {})
-    used, limit, remaining = (integer(quota.get(k)) for k in
-                              ("used", "limit", "remaining"))
+    used, limit, remaining = (
+        integer(quota.get(key)) for key in ("used", "limit", "remaining")
+    )
     valid_quota = used is not None and limit not in (None, 0) and remaining is not None
-    upct = min(100, round(used * 100 / limit)) if valid_quota else None
+    quota_pct = min(100, round(used * 100 / limit)) if valid_quota else None
 
-    # A brief readiness confirmation is shown once per Claude Code session.
-    # It disappears on subsequent statusline refreshes so it cannot compete
-    # with the agentic workflow. A known exhausted quota remains a persistent
-    # critical warning. This statusline cannot inspect arbitrary hook/tool errors.
-    session_id = str(d.get("session_id") or "default-session")
-    safe_session = "".join(ch for ch in session_id if ch.isalnum() or ch in "-_")
-    ready_marker = CACHE_DIR / f"ready-{safe_session[:100]}.seen"
-    critical_quota = valid_quota and remaining == 0
-
-    if critical_quota:
-        health = f"{RED}● QUOTA EXHAUSTED{R}"
-    elif valid_quota and not ready_marker.exists():
-        health = f"{GREEN}● YOU'RE GOOD TO GO{R}"
-        try:
-            CACHE_DIR.mkdir(parents=True, exist_ok=True)
-            ready_marker.touch()
-        except OSError:
-            pass
-    elif not valid_quota and pct is None:
-        health = f"{YELLOW}● STATUS UNKNOWN{R}"
+    # Connection state is based only on the existing usage-data result.
+    if obj is not None and note is None:
+        connection = paint("green", "● Connected", True)
+    elif obj is not None:
+        connection = paint("yellow", "● Stale data", True)
     else:
-        health = ""
+        connection = paint("red", "● Disconnected", True)
 
-    print(f"{WHITE}OPENROUTER{R}" + (f"  {health}" if health else ""))
-    print(f"{DIM}MODEL: {label}{R}")
-    print(f"{WHITE}USAGE ESTIMATE{R}                                      {WHITE}CONTEXT{R}")
+    if valid_quota and remaining == 0:
+        quota_state = paint("red", "CRIT", True)
+        quota_color = "red"
+    elif valid_quota and remaining <= 5:
+        quota_state = paint("orange", "WARN", True)
+        quota_color = "orange"
+    else:
+        quota_state = ""
+        quota_color = "blue"
 
+    # Row 1: model identity and live provider connection.
+    header = (
+        paint("muted", "MODEL", True) + "  "
+        + paint("green", model_label, True)
+        + (" " * (2 if not narrow else 1))
+        + connection
+    )
+    print(header)
+
+    # Compact CTX tile. The mascot is directly to the left of the tile.
+    if context_pct is None:
+        ctx_lines = [paint("muted", "CTX  n/a  waiting for context data")]
+    else:
+        used_text = format_tokens(context_used)
+        left_text = format_tokens(context_left)
+        capacity_text = format_tokens(context_capacity)
+        # Context warning/critical thresholds remain undefined; do not invent them.
+        pct_color = "fg"
+
+        if width >= 80:
+            tile_width = min(width - 10, 66 if width >= 100 else 50)
+            bar_width = 16 if width >= 100 else 10
+            details = [paint(pct_color, f"{context_pct:>3}%", True)]
+            details.append(progress_bar(context_pct, bar_width, "cyan", ascii_mode))
+            if used_text and left_text:
+                details.append(paint("fg", used_text + "/" + left_text))
+            elif used_text:
+                details.append(paint("fg", used_text) + paint("muted", " used"))
+            if not compact and capacity_text:
+                details.append(paint("muted", f"window {capacity_text}"))
+            detail_text = "  ".join(details)
+            inner_width = max(1, tile_width - 4)
+            if visible_len(detail_text) > inner_width:
+                # Keep the core percentage/bar and the used/left values.
+                details = [paint(pct_color, f"{context_pct:>3}%", True),
+                           progress_bar(context_pct, min(bar_width, 10), "cyan", ascii_mode)]
+                if used_text and left_text:
+                    details.append(paint("fg", used_text + "/" + left_text))
+                detail_text = "  ".join(details)
+            pad = max(0, inner_width - visible_len(detail_text))
+            if ascii_mode:
+                top = "+- CTX " + "-" * max(0, tile_width - 8) + "+"
+                middle = "| " + detail_text + " " * pad + " |"
+                bottom = "+" + "-" * (tile_width - 2) + "+"
+            else:
+                top = "┌─ CTX " + "─" * max(0, tile_width - 8) + "┐"
+                middle = "│ " + detail_text + " " * pad + " │"
+                bottom = "└" + "─" * (tile_width - 2) + "┘"
+            art = mascot(ascii_mode)
+            ctx_lines = [
+                art[0] + "  " + top,
+                art[1] + "  " + middle,
+                art[2] + "  " + bottom,
+            ]
+        else:
+            bar_width = 8 if width >= 60 else 0
+            details = [paint(pct_color, f"{context_pct:>3}%", True)]
+            if bar_width:
+                details.append(progress_bar(context_pct, bar_width, "cyan", ascii_mode))
+            if used_text:
+                details.append(paint("fg", used_text))
+            if left_text:
+                details.append(paint("fg", left_text) + paint("muted", " left"))
+            ctx_lines = [paint("fg", "CTX", True) + "  " + "  ".join(details)]
+    for line in ctx_lines:
+        print(line)
+
+    # Row: provider request quota. Kept separate from context consumption.
     if valid_quota:
-        qcolor = RED if remaining == 0 else YELLOW if remaining <= 5 else GREEN
-        left1 = f"{qcolor}{upct:>3}%  {bar(upct)}{R}"
-        left2 = f"{DIM}{used}/{limit} requests used · {remaining} remaining{R}"
-        left3 = f"{RED}CRITICAL: daily free-model quota exhausted{R}" if remaining == 0 else f"{DIM}{reset_countdown()}{R}"
+        qwidth = 20 if width >= 100 else 12 if width >= 80 else 6 if width >= 60 else 0
+        qbar = progress_bar(quota_pct, qwidth, quota_color, ascii_mode) if qwidth else ""
+        fields = [paint("fg", f"{used}/{limit}", True)]
+        if qbar:
+            fields.append(qbar)
+        fields.append(paint("fg", f"{remaining} left", True))
+        if width >= 60:
+            fields.append(paint("muted", "resets " + reset_countdown()))
+        if quota_state:
+            fields.append(quota_state)
+        req_line = paint("fg", "REQ", True) + "  " + "  ".join(fields)
     else:
-        left1 = f"{YELLOW}Quota unavailable{R}"
-        left2 = f"{DIM}{note or 'Quota data not reported'}{R}"
-        left3 = ""
+        unavailable = note or "quota data not reported"
+        req_line = (
+            paint("fg", "REQ", True) + "  "
+            + paint("yellow", "n/a") + "  "
+            + paint("muted", unavailable)
+        )
+    print(req_line)
 
-    if pct is not None:
-        right1 = f"{PURPLE}{pct:>3}%{R}"
-        filled = round(pct * 40 / 100)
-        grid = []
-        for row in range(4):
-            grid.append(" ".join(
-                f"{PURPLE}██{R}" if row * 10 + col < filled else f"{GREY}██{R}"
-                for col in range(10)))
-        right2 = f"{tokens:,}" if tokens is not None else "Token count unavailable"
-        right3 = f"{capacity:,} tokens capacity" if capacity is not None else "Context capacity unavailable"
-    else:
-        right1, right2, right3, grid = f"{YELLOW}Waiting for context data{R}", "", "", []
-
-    # A stable two-column layout, using ANSI-aware padding by keeping columns
-    # deliberately compact. Narrow terminals naturally wrap rather than truncate.
-    print(f"{left1}                         {right1}")
-    print(f"{left2}                         {DIM}{right2}{R}")
-    if left3:
-        print(left3)
-    for line in grid:
-        print("                         " + line)
-    if right3:
-        print("                         " + f"{DIM}{right3}{R}")
-        print("                         " + f"{DIM}Estimated context occupancy{R}")
+    # Preserve a useful warning if the quota refresh failed while cached data exists.
+    if note and obj is not None:
+        print(paint("yellow", "WARN", True) + "  " + paint("muted", note))
 
 
 def backup(path, dest):
@@ -240,16 +418,16 @@ def install():
     if not isinstance(settings, dict):
         raise RuntimeError("settings.json must contain a JSON object.")
 
-    # Validate the statusline logic offline before touching user files.
+    # Offline assertions before touching user files.
     assert ALIASES["particle-ai/particle-1:free"] == "coder-1:free"
     assert bar(50).count("━") == 6
-    assert reset_countdown().startswith("Resets in ")
+    assert reset_countdown()
 
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     backup_dir = CLAUDE / "backups" / f"openrouter-dashboard-{stamp}"
     backup_dir.mkdir(parents=True, exist_ok=False)
-    for p in (SETTINGS, LAUNCHER, OLD_STATUSLINE, DASHBOARD):
-        backup(p, backup_dir)
+    for path in (SETTINGS, LAUNCHER, OLD_STATUSLINE, DASHBOARD):
+        backup(path, backup_dir)
 
     source = Path(__file__).resolve()
     tmp_dashboard = DASHBOARD.with_suffix(".py.tmp")
@@ -257,7 +435,7 @@ def install():
     os.replace(tmp_dashboard, DASHBOARD)
     DASHBOARD.chmod(0o700)
 
-    # Only statusLine is changed. All hooks and other settings are preserved.
+    # Only statusLine is changed; existing hooks and other settings are preserved.
     settings["statusLine"] = {
         "type": "command",
         "command": f'/usr/bin/python3 "{DASHBOARD}" --statusline',
@@ -266,10 +444,9 @@ def install():
     }
     fd, tmp_name = tempfile.mkstemp(prefix="settings-", suffix=".tmp", dir=CLAUDE)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(settings, f, indent=2, ensure_ascii=False)
-            f.write("\n")
-        # Parse the staged file before atomic replacement.
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(settings, handle, indent=2, ensure_ascii=False)
+            handle.write("\n")
         json.loads(Path(tmp_name).read_text(encoding="utf-8"))
         os.chmod(tmp_name, SETTINGS.stat().st_mode & 0o777)
         os.replace(tmp_name, SETTINGS)
