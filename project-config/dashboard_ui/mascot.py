@@ -1,3 +1,4 @@
+"""PNG mascot rendering with a text fallback."""
 
 import os
 import struct
@@ -18,6 +19,7 @@ RESET = "\033[0m"
 
 
 def _paeth(a, b, c):
+    """Calculate the Paeth predictor for PNG filtering."""
     p = a + b - c
     pa = abs(p - a)
     pb = abs(p - b)
@@ -25,12 +27,15 @@ def _paeth(a, b, c):
 
     if pa <= pb and pa <= pc:
         return a
+
     if pb <= pc:
         return b
+
     return c
 
 
 def _decode_png(path):
+    """Decode an 8-bit RGB or RGBA PNG image."""
     with open(path, "rb") as file:
         content = file.read()
 
@@ -99,17 +104,21 @@ def _decode_png(path):
 
             if filter_type == 1:
                 scanline[i] = (scanline[i] + left) & 255
+
             elif filter_type == 2:
                 scanline[i] = (scanline[i] + above) & 255
+
             elif filter_type == 3:
                 scanline[i] = (
                     scanline[i] + (left + above) // 2
                 ) & 255
+
             elif filter_type == 4:
                 scanline[i] = (
                     scanline[i]
                     + _paeth(left, above, upper_left)
                 ) & 255
+
             elif filter_type != 0:
                 raise ValueError("Unsupported PNG filter")
 
@@ -134,6 +143,7 @@ def _decode_png(path):
 
 @lru_cache(maxsize=1)
 def _render_png():
+    """Render the mascot as ANSI true-color terminal output."""
     width, height, pixels = _decode_png(PNG_PATH)
 
     lines = []
@@ -159,17 +169,16 @@ def _render_png():
                 line.append(
                     f"\033[38;2;{top[0]};{top[1]};{top[2]}m"
                     f"\033[48;2;{bottom[0]};{bottom[1]};{bottom[2]}m"
-                    "▀"
                 )
 
             elif top_visible:
                 line.append(
-                    f"\033[38;2;{top[0]};{top[1]};{top[2]}m▀"
+                    f"\033[38;2;{top[0]};{top[1]};{top[2]}m"
                 )
 
             elif bottom_visible:
                 line.append(
-                    f"\033[38;2;{bottom[0]};{bottom[1]};{bottom[2]}m▄"
+                    f"\033[48;2;{bottom[0]};{bottom[1]};{bottom[2]}m"
                 )
 
             else:
@@ -182,7 +191,6 @@ def _render_png():
 
 def mascot(ascii_mode=False):
     """Render the PNG mascot or fall back to text."""
-
     mode = os.environ.get("DASHBOARD_MASCOT", "image").lower()
 
     if mode in ("text", "ascii") or ascii_mode:
@@ -190,12 +198,14 @@ def mascot(ascii_mode=False):
 
     try:
         return _render_png()
+
     except (OSError, ValueError, struct.error, zlib.error):
         return _text_mascot(ascii_mode)
 
 
 def _text_mascot(ascii_mode=False):
+    """Return the text-based mascot fallback."""
     if ascii_mode:
         return [" /#\\", "(o.o)", " /#\\"]
 
-    return [" ▄██▄", " ████", " ▀██▀"]
+    return [" ", " ", " "]

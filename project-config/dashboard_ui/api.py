@@ -1,3 +1,6 @@
+
+"""OpenRouter API access and usage-data caching."""
+
 import json
 import os
 import subprocess
@@ -9,7 +12,9 @@ from pathlib import Path
 
 CACHE_DIR = (
     Path.home()
-    / "Library/Caches/claude-openrouter-statusline"
+    / "Library"
+    / "Caches"
+    / "claude-openrouter-statusline"
 )
 CACHE = CACHE_DIR / "usage.json"
 
@@ -18,6 +23,7 @@ USAGE_URL = "https://openrouter.ai/api/v1/key"
 
 
 def get_key():
+    """Retrieve the OpenRouter API key from macOS Keychain."""
     try:
         process = subprocess.run(
             [
@@ -42,6 +48,7 @@ def get_key():
 
 
 def read_cache():
+    """Read cached OpenRouter usage data."""
     try:
         obj = json.loads(CACHE.read_text())
 
@@ -55,6 +62,7 @@ def read_cache():
 
 
 def fetch_usage():
+    """Fetch current OpenRouter usage data and update the cache."""
     key = get_key()
 
     if not key:
@@ -75,8 +83,8 @@ def fetch_usage():
         quota = obj.get("data", {}).get("free_model_daily_requests")
 
         if not isinstance(quota, dict) or any(
-            not isinstance(quota.get(key), (int, float))
-            for key in ("used", "limit", "remaining")
+            not isinstance(quota.get(field), (int, float))
+            for field in ("used", "limit", "remaining")
         ):
             return None, "OpenRouter quota data not reported"
 
@@ -99,11 +107,9 @@ def fetch_usage():
     ):
         return None, "OpenRouter usage endpoint unavailable"
 
-    finally:
-        key = None
-
 
 def usage_data():
+    """Return fresh or cached OpenRouter usage data."""
     cached = read_cache()
 
     try:
@@ -122,4 +128,4 @@ def usage_data():
     if cached:
         return cached, "Showing cached quota; refresh failed"
 
-    return None, error[[]]
+    return None, error

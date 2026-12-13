@@ -1,14 +1,20 @@
 
+"""Terminal dashboard UI components."""
+
 from .theme import paint
-from .mascot import mascot
+
 
 def bar(pct, width=12):
-    # Retained for installer compatibility and offline assertion.
-    n = max(0, min(width, round(pct * width / 100)))
-    return "━" * n + "─" * (width - n)
+    """Return a basic Unicode progress bar.
+
+    Retained for installer compatibility and offline assertions.
+    """
+    filled = max(0, min(width, round(pct * width / 100)))
+    return "━" * filled + "─" * (width - filled)
 
 
 def progress_bar(pct, width, token, ascii_mode=False):
+    """Render a colored progress bar."""
     if pct is None:
         return ""
 
@@ -18,9 +24,11 @@ def progress_bar(pct, width, token, ascii_mode=False):
         filled = 1
 
     if ascii_mode:
-        fill_glyph, empty_glyph = "#", "-"
+        fill_glyph = "#"
+        empty_glyph = "-"
     else:
-        fill_glyph, empty_glyph = "█", "░"
+        fill_glyph = "█"
+        empty_glyph = "░"
 
     return (
         paint(token, fill_glyph * filled)
@@ -28,3 +36,17 @@ def progress_bar(pct, width, token, ascii_mode=False):
     )
 
 
+def mascot(ascii_mode=False):
+    """Return the three-line pixel mascot."""
+    if ascii_mode:
+        return [
+            " /#\\",
+            "(o.o)",
+            " /#\\",
+        ]
+
+    return [
+        " ▄██▄",
+        " ████",
+        " ▀██▀",
+    ]

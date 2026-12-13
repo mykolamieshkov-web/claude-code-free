@@ -1,4 +1,7 @@
+"""Terminal color palette and ANSI styling utilities."""
+
 import os
+
 
 # Atom One Dark Pro semantic tokens.
 PALETTE = {
@@ -20,18 +23,30 @@ BOLD = f"{ESC}[1m"
 
 
 def color_mode():
-    if os.environ.get("NO_COLOR") is not None or os.environ.get("TERM") == "dumb":
+    """Detect the terminal's supported color mode."""
+    if (
+        os.environ.get("NO_COLOR") is not None
+        or os.environ.get("TERM") == "dumb"
+    ):
         return "none"
 
-    override = os.environ.get("CLAUDE_DASHBOARD_COLOR", "auto").lower()
+    override = os.environ.get(
+        "CLAUDE_DASHBOARD_COLOR",
+        "auto",
+    ).lower()
 
     if override == "never":
         return "none"
+
     if override == "always":
         return "truecolor"
 
-    if os.environ.get("COLORTERM", "").lower() in ("truecolor", "24bit"):
+    if os.environ.get("COLORTERM", "").lower() in (
+        "truecolor",
+        "24bit",
+    ):
         return "truecolor"
+
     if "256color" in os.environ.get("TERM", ""):
         return "256"
 
@@ -39,7 +54,7 @@ def color_mode():
 
 
 def paint(token, text, bold=False):
-    """Apply one semantic palette token; all ANSI output is centralized here."""
+    """Apply a semantic palette token to text using ANSI colors."""
     text = str(text)
     mode = color_mode()
 
@@ -53,12 +68,15 @@ def paint(token, text, bold=False):
 
     elif mode == "256":
         levels = (0, 95, 135, 175, 215, 255)
-        candidates = [(i, v) for i, v in enumerate(levels)]
+        candidates = [
+            (index, value)
+            for index, value in enumerate(levels)
+        ]
 
         def nearest(value):
             return min(
                 candidates,
-                key=lambda item: abs(item[1] - value)
+                key=lambda item: abs(item[1] - value),
             )[0]
 
         ri, gi, bi = nearest(r), nearest(g), nearest(b)
@@ -66,7 +84,7 @@ def paint(token, text, bold=False):
 
         gray = max(
             0,
-            min(23, round((r + g + b) / 3 - 8) // 10)
+            min(23, round((r + g + b) / 3 - 8) // 10),
         )
 
         cube_rgb = (levels[ri], levels[gi], levels[bi])
@@ -76,12 +94,19 @@ def paint(token, text, bold=False):
             (a - b_) ** 2
             for a, b_ in zip((r, g, b), cube_rgb)
         )
+
         gray_dist = sum(
-            (v - gray_value) ** 2
-            for v in (r, g, b)
+            (value - gray_value) ** 2
+            for value in (r, g, b)
         )
 
-        code = f"38;5;{cube if cube_dist <= gray_dist else 232 + gray}"
+        color_index = (
+            cube
+            if cube_dist <= gray_dist
+            else 232 + gray
+        )
+
+        code = f"38;5;{color_index}"
 
     else:
         fallback = {
@@ -96,6 +121,7 @@ def paint(token, text, bold=False):
             "gutter": 90,
             "fg": 39,
         }
+
         code = str(fallback[token])
 
     prefix = f"{ESC}[{code}m"

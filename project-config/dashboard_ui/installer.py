@@ -1,3 +1,5 @@
+"""Install the OpenRouter dashboard for Claude Code."""
+
 import datetime as dt
 import json
 import os
@@ -30,11 +32,13 @@ PACKAGE_DEST = CLAUDE / "dashboard_ui"
 
 
 def backup(path, dest):
+    """Create a backup of an existing file."""
     if path.exists():
         shutil.copy2(path, dest / (path.name + ".bak"))
 
 
 def backup_package(source, dest):
+    """Back up the currently installed dashboard package."""
     if not source.exists():
         return
 
@@ -47,6 +51,7 @@ def backup_package(source, dest):
 
 
 def install():
+    """Install the dashboard while preserving existing settings."""
     if sys.platform != "darwin":
         raise RuntimeError(
             "This installer is intended for macOS."
@@ -63,7 +68,8 @@ def install():
         raise RuntimeError(
             "settings.json must contain a JSON object."
         )
-      # Offline assertions before touching user files.
+
+    # Offline assertions before touching user files.
     assert ALIASES["particle-ai/particle-1:free"] == "coder-1:free"
     assert isinstance(bar(50), str)
     assert len(bar(50)) > 0
