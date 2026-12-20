@@ -185,3 +185,16 @@ Do not create a replacement launcher that silently changes the workflow, and do 
 - Identified the matching upstream feature request: anthropics/claude-code#90582.
 - No launcher or native TUI runtime test was possible because the installed launcher and Claude Code runtime are not present in this environment.
 - No application code was changed. This is a documented technical blocker, not a completed implementation.
+
+
+## 13. Trust-folder preselection implementation (2026-12-21)
+
+The user confirmed that arrow-key navigation works in Claude Code's native trust dialog. The intended behavior is to highlight "Yes, I trust this folder" automatically while leaving Enter/Esc entirely under the user's control.
+
+Implementation on `feat/trust-folder-default`:
+- Added tracked launcher source `project-config/claude-free`, preserving the existing Keychain lookup and OpenRouter environment configuration supplied by the user.
+- Added `project-config/claude-free.exp`. It waits up to 20 seconds for the native dialog's exact "Yes, I trust this folder" text, sends one Down-arrow key, then hands terminal interaction back to the user. It never sends Enter.
+- Updated `dashboard_ui/installer.py` to back up the currently installed launcher and companion Expect script, then install the tracked versions into `~/.local/bin`.
+- If Expect is unavailable, the launcher starts Claude Code normally without preselection.
+
+The implementation has been committed to the feature branch. Runtime behavior is not yet verified on the user's Mac. The next check is to run the installer, open a fresh untrusted directory with `claude-free`, and confirm that the trust option is highlighted automatically while Enter remains manual. Also verify that already-trusted directories launch normally.
