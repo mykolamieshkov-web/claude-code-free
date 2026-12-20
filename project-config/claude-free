@@ -1,0 +1,37 @@
+#!/bin/bash
+set -e
+
+KEY="$(security find-generic-password \
+  -a "$USER" \
+  -s "claude-free-openrouter" \
+  -w 2>/dev/null)" || {
+    echo "ERROR: OpenRouter key not found in Keychain."
+    exit 1
+}
+
+if [ -z "$KEY" ]; then
+    echo "ERROR: OpenRouter key is empty."
+    exit 1
+fi
+
+export ANTHROPIC_BASE_URL="https://openrouter.ai/api"
+export ANTHROPIC_AUTH_TOKEN="$KEY"
+export ANTHROPIC_API_KEY=""
+export ANTHROPIC_MODEL="nvidia/nemotron-3.5-super-vl:free"
+unset KEY
+
+export CLAUDE_FREE_SESSION=1
+export CLAUDE_BIN="$HOME/.local/bin/claude"
+
+if [ ! -x "$CLAUDE_BIN" ]; then
+    echo "ERROR: Claude Code executable not found: $CLAUDE_BIN"
+    exit 1
+fi
+
+if command -v expect >/dev/null 2>&1; then
+    SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
+    exec expect "$SCRIPT_DIR/claude-free.exp" "$@"
+fi
+
+echo "WARNING: expect is unavailable; launching Claude Code without trust-dialog preselection."
+exec "$CLAUDE_BIN" "$@"
