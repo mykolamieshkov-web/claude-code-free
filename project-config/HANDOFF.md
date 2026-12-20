@@ -117,3 +117,28 @@ Use Context7 before coding against unfamiliar third-party libraries, version-spe
 - Core syntax, offline, and runtime checks pass.
 - Documentation accurately describes installation, configuration, architecture, and limitations.
 - No unverified claims of completion.
+
+## 11. Trust-folder default investigation (2026-12-20)
+
+### Outcome
+
+The requested default-highlight behavior is not implemented. Investigation found no supported Claude Code CLI flag or documented settings key that sets the initial selection in the interactive folder-trust dialog.
+
+The documented launch surface includes normal interactive launch, session/resume options and `--settings` overrides. These do not expose a dialog-selection parameter. Claude Code stores per-project trust decisions in `~/.claude.json`; its settings documentation says this file is written by Claude Code and should not be edited manually. The changelog documents `projects["<path>"].hasTrustDialogAccepted` for skipping trust prompts in demo mode and background sessions. That key represents an accepted trust state, not a default selection, so setting it from the launcher would bypass the user's confirmation and violate this feature's security requirements.
+
+The repository contains the dashboard entry point and installer, but no tracked `claude-free` launcher implementation. The README describes the launcher, while the tracked configuration only installs the statusline. Consequently, there is no repository-owned invocation point to modify for the trust-dialog selection behavior.
+
+### Decision
+
+Do not add code that writes `hasTrustDialogAccepted`, simulates key presses, changes Claude Code internal files, or otherwise suppresses the trust dialog. Do not claim the requested behavior is implemented.
+
+The closest safe behavior remains Claude Code's native trust dialog, with the user explicitly choosing and confirming an option. The exact requested default selection requires a supported Claude Code API or launcher interface that exposes the initial dialog choice; none was found in the current official CLI/settings documentation as of 2026-12-20.
+
+### Evidence and verification
+
+- Official CLI reference documents launch commands and flags, including `--settings`, but no trust-dialog default-selection option.
+- Official settings documentation identifies `~/.claude.json` as Claude Code-managed state containing per-project trust decisions and says it need not be edited.
+- Claude Code changelog documents `hasTrustDialogAccepted` only as a way to skip trust prompts for demo mode and background sessions; this is an accepted state, not UI preselection.
+- Repository tree inspection found no `claude-free` launcher source. The tracked `project-config/openrouter-dashboard.py` only installs the statusline or renders statusline input.
+
+No implementation code or runtime behavior was changed. No local macOS/Claude Code runtime was available through the GitHub connector, so interactive behavior was not tested.
