@@ -4,6 +4,12 @@ set timeout 20
 match_max 100000
 log_user 1
 
+# Keep the spawned TUI's PTY dimensions aligned with the user's terminal.
+# VS Code and other terminals expose their dimensions through the parent TTY.
+if {[info exists env(COLUMNS)] && [info exists env(LINES)]} {
+    stty rows $env(LINES) columns $env(COLUMNS) < $spawn_out(slave,name)
+}
+
 set claude_bin $env(CLAUDE_BIN)
 spawn -noecho $claude_bin {*}$argv
 
@@ -11,7 +17,6 @@ expect {
     -re {Yes, I trust this folder} {
         after 100
         send -- "\033\[B"
-        send_user "\r\n\[claude-free\] Trust option highlighted. Press Enter yourself to confirm, or Esc to cancel.\r\n"
         interact
     }
     timeout {
