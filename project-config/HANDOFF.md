@@ -142,3 +142,46 @@ The closest safe behavior remains Claude Code's native trust dialog, with the us
 - Repository tree inspection found no `claude-free` launcher source. The tracked `project-config/openrouter-dashboard.py` only installs the statusline or renders statusline input.
 
 No implementation code or runtime behavior was changed. No local macOS/Claude Code runtime was available through the GitHub connector, so interactive behavior was not tested.
+
+## 12. Launcher-path and upstream trust-dialog investigation (2026-12-20)
+
+### Actual launcher path traced
+
+The tracked `project-config/dashboard_ui/installer.py` defines:
+
+```python
+LAUNCHER = HOME / ".local/bin/claude-free"
+```
+
+The installer includes that path in its backup list, and its completion message says the launcher is preserved. However, inspection of the complete tracked branch tree found no launcher source file, no launcher template, and no code that creates, writes, or invokes this launcher. The README documents `claude-free` as the user-facing command, but does not define its implementation.
+
+Therefore the tracked source establishes the installed launcher path and preservation behavior, but not the launch command or argument construction inside the launcher itself. The launcher file is not present in the repository or the current execution environment, so its contents and exact invocation of the Claude Code binary cannot be inspected here. Do not infer that the launcher calls `claude` with any particular arguments until its installed source is available.
+
+### Native dialog behavior and supported configuration
+
+The current trust dialog places the safe option first:
+
+```text
+❯ No, exit
+  Yes, I trust this folder
+```
+
+The upstream Claude Code issue [anthropics/claude-code#90582](https://github.com/anthropics/claude-code/issues/90582), titled "Restore 'Yes, I trust this folder' as the first option in the trust dialog", requests the same ordering change. This confirms that dialog ordering is owned by Claude Code's native interface and is not exposed as a documented launcher preference.
+
+The current official settings documentation describes session overrides through `--settings`, individual CLI flags, and environment variables, but does not document a trust-dialog default-selection setting. It also states that `~/.claude.json` is Claude Code-managed state and should not be edited manually. The official changelog's `hasTrustDialogAccepted` entry skips trust prompts in demo mode and background sessions; it is not a supported TUI selection default and must not be used to simulate acceptance.
+
+### Implementation decision
+
+No code-only change in this repository can currently meet the acceptance criteria. The launcher source is not tracked or available to inspect, and the documented Claude Code interface has no option to set the initial selection in the native trust dialog. Adding a wrapper, sending terminal key sequences, or setting internal accepted-trust state would either fail to control the native selection or violate the explicit security requirements.
+
+Do not create a replacement launcher that silently changes the workflow, and do not substitute automatic trust persistence or prompt suppression for the requested default-selection behavior. The feature remains blocked on Claude Code exposing a supported dialog-order/default-selection interface (or an upstream change implementing the requested ordering).
+
+### Verification performed
+
+- Inspected the full tracked branch tree; no launcher source/template is present.
+- Inspected `installer.py`; confirmed `~/.local/bin/claude-free` is backed up but not created or updated.
+- Inspected README launch instructions; they document the command but not its implementation.
+- Checked official settings documentation and changelog for supported trust-related configuration.
+- Identified the matching upstream feature request: anthropics/claude-code#90582.
+- No launcher or native TUI runtime test was possible because the installed launcher and Claude Code runtime are not present in this environment.
+- No application code was changed. This is a documented technical blocker, not a completed implementation.
