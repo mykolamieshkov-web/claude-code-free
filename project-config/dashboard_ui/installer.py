@@ -83,6 +83,9 @@ def install():
             f"Dashboard entrypoint not found: {SOURCE_SCRIPT}"
         )
 
+    if not LAUNCHER_SOURCE.is_file() or not LAUNCHER_EXPECT_SOURCE.is_file():
+        raise RuntimeError("Launcher source files are missing.")
+
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
 
     backup_dir = (
@@ -132,9 +135,6 @@ def install():
     os.replace(tmp_package, PACKAGE_DEST)
 
     # Install the tracked launcher after backing up the existing one.
-    if not LAUNCHER_SOURCE.is_file() or not LAUNCHER_EXPECT_SOURCE.is_file():
-        raise RuntimeError("Launcher source files are missing.")
-
     LAUNCHER.parent.mkdir(parents=True, exist_ok=True)
 
     for source, target in (
