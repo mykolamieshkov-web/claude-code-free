@@ -198,3 +198,26 @@ Implementation on `feat/trust-folder-default`:
 - If Expect is unavailable, the launcher starts Claude Code normally without preselection.
 
 The implementation has been committed to the feature branch. Runtime behavior is not yet verified on the user's Mac. The next check is to run the installer, open a fresh untrusted directory with `claude-free`, and confirm that the trust option is highlighted automatically while Enter remains manual. Also verify that already-trusted directories launch normally.
+
+
+
+## 14. PTY terminal-dimension correction (2026-12-21)
+
+The user reported that the Expect 5.45 wrapper launches Claude Code through a PTY, but VS Code Integrated Terminal displays raw ANSI escape sequences instead of rendering the native TUI. Regex matching succeeds; the native trust dialog itself works when Claude Code is launched directly.
+
+Current change:
+- Updated `project-config/claude-free.exp` to copy the parent terminal's `LINES` and `COLUMNS` environment values to the spawned PTY using Expect's `stty rows ... columns ... < $spawn_out(slave,name)`.
+- Removed the extra `send_user` status line so the wrapper does not write additional text into the TUI output stream.
+- The wrapper still sends only one Down-arrow after matching the native trust option. It does not send Enter or modify Claude Code trust state.
+- No changes were made to `~/.claude.json`, Keychain, hooks, OpenRouter configuration, or dashboard behavior.
+
+Commit:
+- `e0e08f54ae7c85d70ce39b61161a858736e9333a` — `fix: preserve terminal dimensions in trust dialog PTY`
+
+Verification status:
+- GitHub read-back confirms the updated Expect script is committed on `feat/trust-folder-default`.
+- Runtime verification has NOT been performed in this environment. The user's macOS and VS Code Integrated Terminal are not accessible here.
+- The PTY-dimension fix is a targeted correction based on Expect's documented PTY sizing controls. It is not yet established that dimensions alone caused the raw-ANSI symptom.
+- Required manual check: launch a fresh untrusted test directory with `claude-free` in VS Code Integrated Terminal. Confirm the TUI renders normally, `Yes, I trust this folder` is highlighted, and Enter/Esc remain manual. Then launch an already-trusted directory and confirm no trust dialog appears.
+
+If ANSI sequences are still rendered literally after the dimension correction, the next diagnosis should inspect terminfo/TERM propagation and terminal mode restoration in Expect 5.45. Do not revert to bypassing the PTY and do not automate trust acceptance.
