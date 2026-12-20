@@ -28,7 +28,7 @@ def render(raw):
         )
         return
 
-    width = min(79, max(40, terminal_width()))
+    width = max(40, terminal_width())
     compact = width < 100
     narrow = width < 80
 
