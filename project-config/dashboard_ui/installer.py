@@ -20,6 +20,7 @@ SETTINGS = CLAUDE / "settings.json"
 DASHBOARD = CLAUDE / "openrouter-dashboard.py"
 OLD_STATUSLINE = CLAUDE / "openrouter-statusline.sh"
 LAUNCHER = HOME / ".local/bin/claude-free"
+LAUNCHER_EXPECT = HOME / ".local/bin/claude-free.exp"
 
 CACHE_DIR = (
     HOME
@@ -28,6 +29,8 @@ CACHE_DIR = (
 
 PACKAGE_SOURCE = Path(__file__).resolve().parent
 SOURCE_SCRIPT = PACKAGE_SOURCE.parent / "openrouter-dashboard.py"
+LAUNCHER_SOURCE = PACKAGE_SOURCE.parent / "claude-free"
+LAUNCHER_EXPECT_SOURCE = PACKAGE_SOURCE.parent / "claude-free.exp"
 PACKAGE_DEST = CLAUDE / "dashboard_ui"
 
 
@@ -93,6 +96,7 @@ def install():
     for path in (
         SETTINGS,
         LAUNCHER,
+        LAUNCHER_EXPECT,
         OLD_STATUSLINE,
         DASHBOARD,
     ):
@@ -126,6 +130,21 @@ def install():
             PACKAGE_DEST.unlink()
 
     os.replace(tmp_package, PACKAGE_DEST)
+
+    # Install the tracked launcher after backing up the existing one.
+    if not LAUNCHER_SOURCE.is_file() or not LAUNCHER_EXPECT_SOURCE.is_file():
+        raise RuntimeError("Launcher source files are missing.")
+
+    LAUNCHER.parent.mkdir(parents=True, exist_ok=True)
+
+    for source, target in (
+        (LAUNCHER_SOURCE, LAUNCHER),
+        (LAUNCHER_EXPECT_SOURCE, LAUNCHER_EXPECT),
+    ):
+        staged = target.with_name(target.name + ".tmp")
+        shutil.copy2(source, staged)
+        staged.chmod(0o700)
+        os.replace(staged, target)
 
     # Only statusLine is changed; existing hooks and settings are preserved.
     settings["statusLine"] = {
@@ -173,8 +192,8 @@ def install():
     print(f"Statusline: {DASHBOARD}")
     print(f"Modules: {PACKAGE_DEST}")
     print(
-        "Preserved: launcher, Keychain credential, "
-        "hooks, and all other settings."
+        "Installed launcher; backed up the previous launcher. "
+        "Preserved Keychain credential, hooks, and other settings."
     )
     print(
         "Refresh: dashboard 1s; OpenRouter quota "
