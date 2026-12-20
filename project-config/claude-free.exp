@@ -1,0 +1,21 @@
+#!/usr/bin/expect -f
+
+set timeout 20
+match_max 100000
+log_user 1
+
+set claude_bin $env(CLAUDE_BIN)
+spawn -noecho $claude_bin {*}$argv
+
+expect {
+    -re {Yes, I trust this folder} {
+        after 100
+        send -- "\033\[B"
+        send_user "\r\n\[claude-free\] Trust option highlighted. Press Enter yourself to confirm, or Esc to cancel.\r\n"
+        interact
+    }
+    timeout {
+        interact
+    }
+    eof {}
+}
