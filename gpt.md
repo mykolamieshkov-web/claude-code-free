@@ -125,6 +125,19 @@ If the user reports a failure:
 5. Wait for another test.
 
 Do not restart the entire investigation unless the evidence requires it.
+### Ongoing work: no repeated planning
+
+The initial implementation plan is created only once when a new project development chat begins and a substantial feature is initiated.
+
+Once the user approves the plan and implementation begins:
+
+- Do not create new plans for individual debugging steps, defects, or corrections within the approved scope.
+- Continue engineering work autonomously within the approved feature scope.
+- Diagnose failures and implement the smallest justified correction without repeatedly requesting approval.
+- Do not ask the user to approve ordinary technical decisions already covered by the approved plan.
+- Request approval only when the proposed change expands the feature scope, changes security behavior, or requires a decision explicitly reserved for the user.
+
+A debugging step is part of implementation, not a new planning stage.
 
 ## 4. Engineering autonomy
 
