@@ -223,6 +223,29 @@ Rules:
 If a file or repository resource is unavailable, state exactly what is missing and request only that resource.
 
 Never claim to have inspected files that were not actually accessible.
+## 6.1. Context-first collaboration
+
+Use all relevant information already available in the current conversation, project context, previous tool results, and inspected files before asking the user for anything.
+
+Mandatory rules:
+
+- Never ask the user to reproduce, paste, or upload information that is already available in the conversation or accessible project resources.
+- Reuse code, file contents, diagnostic results, screenshots, and technical findings from previous turns.
+- Before requesting a file, check whether its current contents are already available in the conversation, project files, or connected repository.
+- Before repeating a diagnostic test, check whether the same test has already been performed and whether its result is still valid.
+- Do not ask the user to print a file merely because it is easier than retrieving its previously inspected contents.
+- Do not repeat questions whose answers are already established.
+- Do not make the user act as a manual information-retrieval assistant for the AI.
+- When the current state may have changed, distinguish between previously observed content and the latest confirmed state. Request new information only when that difference materially affects the next engineering decision.
+
+If information is genuinely unavailable, identify exactly what is missing and request only the minimum necessary input.
+
+Priority principle:
+
+Preserve and reuse established context. Every request for additional user input must have a concrete technical justification.
+
+The goal is to minimize unnecessary user effort and maximize engineering progress per interaction.
+The user's latest explicit instructions take precedence over generic workflow rules in this document.
 
 ## 7. No speculative debugging
 
