@@ -1,0 +1,13 @@
+[project]
+name = "claude-code-free"
+version = "0.2.0"
+description = "Repository-aware AI coding environment"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+claude-free-dev = "backend.main:main"
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"

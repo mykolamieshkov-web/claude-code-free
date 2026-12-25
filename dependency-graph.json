@@ -1,0 +1,374 @@
+{
+  "root": "/Users/mykola_mieshkov/Desktop/project",
+  "module_count": 29,
+  "edge_count": 19,
+  "modules": [
+    {
+      "module": "backend",
+      "path": "backend/__init__.py",
+      "is_package": true
+    },
+    {
+      "module": "backend.agent",
+      "path": "backend/agent/__init__.py",
+      "is_package": true
+    },
+    {
+      "module": "backend.agent.context_manager",
+      "path": "backend/agent/context_manager.py",
+      "is_package": false
+    },
+    {
+      "module": "backend.agent.orchestrator",
+      "path": "backend/agent/orchestrator.py",
+      "is_package": false
+    },
+    {
+      "module": "backend.agent.planner",
+      "path": "backend/agent/planner.py",
+      "is_package": false
+    },
+    {
+      "module": "backend.core",
+      "path": "backend/core/__init__.py",
+      "is_package": true
+    },
+    {
+      "module": "backend.core.config",
+      "path": "backend/core/config.py",
+      "is_package": false
+    },
+    {
+      "module": "backend.core.events",
+      "path": "backend/core/events.py",
+      "is_package": false
+    },
+    {
+      "module": "backend.core.exceptions",
+      "path": "backend/core/exceptions.py",
+      "is_package": false
+    },
+    {
+      "module": "backend.intelligence",
+      "path": "backend/intelligence/__init__.py",
+      "is_package": true
+    },
+    {
+      "module": "backend.intelligence.dependency_analyzer",
+      "path": "backend/intelligence/dependency_analyzer.py",
+      "is_package": false
+    },
+    {
+      "module": "backend.intelligence.repository_scanner",
+      "path": "backend/intelligence/repository_scanner.py",
+      "is_package": false
+    },
+    {
+      "module": "backend.llm",
+      "path": "backend/llm/__init__.py",
+      "is_package": true
+    },
+    {
+      "module": "backend.llm.openrouter",
+      "path": "backend/llm/openrouter.py",
+      "is_package": false
+    },
+    {
+      "module": "backend.main",
+      "path": "backend/main.py",
+      "is_package": false
+    },
+    {
+      "module": "backend.security",
+      "path": "backend/security/__init__.py",
+      "is_package": true
+    },
+    {
+      "module": "backend.security.approval_manager",
+      "path": "backend/security/approval_manager.py",
+      "is_package": false
+    },
+    {
+      "module": "backend.tools",
+      "path": "backend/tools/__init__.py",
+      "is_package": true
+    },
+    {
+      "module": "backend.tools.filesystem",
+      "path": "backend/tools/filesystem.py",
+      "is_package": false
+    },
+    {
+      "module": "backups.stable-baseline-2026-11-24.openrouter-dashboard",
+      "path": "backups/stable-baseline-2026-11-24/openrouter-dashboard.py",
+      "is_package": false
+    },
+    {
+      "module": "project-config.dashboard_ui",
+      "path": "project-config/dashboard_ui/__init__.py",
+      "is_package": true
+    },
+    {
+      "module": "project-config.dashboard_ui.api",
+      "path": "project-config/dashboard_ui/api.py",
+      "is_package": false
+    },
+    {
+      "module": "project-config.dashboard_ui.components",
+      "path": "project-config/dashboard_ui/components.py",
+      "is_package": false
+    },
+    {
+      "module": "project-config.dashboard_ui.installer",
+      "path": "project-config/dashboard_ui/installer.py",
+      "is_package": false
+    },
+    {
+      "module": "project-config.dashboard_ui.mascot",
+      "path": "project-config/dashboard_ui/mascot.py",
+      "is_package": false
+    },
+    {
+      "module": "project-config.dashboard_ui.render",
+      "path": "project-config/dashboard_ui/render.py",
+      "is_package": false
+    },
+    {
+      "module": "project-config.dashboard_ui.theme",
+      "path": "project-config/dashboard_ui/theme.py",
+      "is_package": false
+    },
+    {
+      "module": "project-config.dashboard_ui.utils",
+      "path": "project-config/dashboard_ui/utils.py",
+      "is_package": false
+    },
+    {
+      "module": "project-config.openrouter-dashboard",
+      "path": "project-config/openrouter-dashboard.py",
+      "is_package": false
+    }
+  ],
+  "dependencies": [
+    {
+      "source": "backend.agent.context_manager",
+      "target": "backend.core.config"
+    },
+    {
+      "source": "backend.agent.context_manager",
+      "target": "backend.intelligence.repository_scanner"
+    },
+    {
+      "source": "backend.agent.orchestrator",
+      "target": "backend.agent.context_manager"
+    },
+    {
+      "source": "backend.agent.orchestrator",
+      "target": "backend.agent.planner"
+    },
+    {
+      "source": "backend.agent.orchestrator",
+      "target": "backend.llm.openrouter"
+    },
+    {
+      "source": "backend.llm.openrouter",
+      "target": "backend.core.config"
+    },
+    {
+      "source": "backend.llm.openrouter",
+      "target": "backend.core.exceptions"
+    },
+    {
+      "source": "backend.main",
+      "target": "backend.agent.context_manager"
+    },
+    {
+      "source": "backend.main",
+      "target": "backend.agent.orchestrator"
+    },
+    {
+      "source": "backend.main",
+      "target": "backend.intelligence.repository_scanner"
+    },
+    {
+      "source": "project-config.dashboard_ui.components",
+      "target": "project-config.dashboard_ui.theme"
+    },
+    {
+      "source": "project-config.dashboard_ui.installer",
+      "target": "project-config.dashboard_ui"
+    },
+    {
+      "source": "project-config.dashboard_ui.installer",
+      "target": "project-config.dashboard_ui.components"
+    },
+    {
+      "source": "project-config.dashboard_ui.installer",
+      "target": "project-config.dashboard_ui.utils"
+    },
+    {
+      "source": "project-config.dashboard_ui.render",
+      "target": "project-config.dashboard_ui"
+    },
+    {
+      "source": "project-config.dashboard_ui.render",
+      "target": "project-config.dashboard_ui.api"
+    },
+    {
+      "source": "project-config.dashboard_ui.render",
+      "target": "project-config.dashboard_ui.components"
+    },
+    {
+      "source": "project-config.dashboard_ui.render",
+      "target": "project-config.dashboard_ui.theme"
+    },
+    {
+      "source": "project-config.dashboard_ui.render",
+      "target": "project-config.dashboard_ui.utils"
+    }
+  ],
+  "adjacency": {
+    "backend": [],
+    "backend.agent": [],
+    "backend.agent.context_manager": [
+      "backend.core.config",
+      "backend.intelligence.repository_scanner"
+    ],
+    "backend.agent.orchestrator": [
+      "backend.agent.context_manager",
+      "backend.agent.planner",
+      "backend.llm.openrouter"
+    ],
+    "backend.agent.planner": [],
+    "backend.core": [],
+    "backend.core.config": [],
+    "backend.core.events": [],
+    "backend.core.exceptions": [],
+    "backend.intelligence": [],
+    "backend.intelligence.dependency_analyzer": [],
+    "backend.intelligence.repository_scanner": [],
+    "backend.llm": [],
+    "backend.llm.openrouter": [
+      "backend.core.config",
+      "backend.core.exceptions"
+    ],
+    "backend.main": [
+      "backend.agent.context_manager",
+      "backend.agent.orchestrator",
+      "backend.intelligence.repository_scanner"
+    ],
+    "backend.security": [],
+    "backend.security.approval_manager": [],
+    "backend.tools": [],
+    "backend.tools.filesystem": [],
+    "backups.stable-baseline-2026-11-24.openrouter-dashboard": [],
+    "project-config.dashboard_ui": [],
+    "project-config.dashboard_ui.api": [],
+    "project-config.dashboard_ui.components": [
+      "project-config.dashboard_ui.theme"
+    ],
+    "project-config.dashboard_ui.installer": [
+      "project-config.dashboard_ui",
+      "project-config.dashboard_ui.components",
+      "project-config.dashboard_ui.utils"
+    ],
+    "project-config.dashboard_ui.mascot": [],
+    "project-config.dashboard_ui.render": [
+      "project-config.dashboard_ui",
+      "project-config.dashboard_ui.api",
+      "project-config.dashboard_ui.components",
+      "project-config.dashboard_ui.theme",
+      "project-config.dashboard_ui.utils"
+    ],
+    "project-config.dashboard_ui.theme": [],
+    "project-config.dashboard_ui.utils": [],
+    "project-config.openrouter-dashboard": []
+  },
+  "dependents": {
+    "backend": [],
+    "backend.agent": [],
+    "backend.agent.context_manager": [
+      "backend.agent.orchestrator",
+      "backend.main"
+    ],
+    "backend.agent.orchestrator": [
+      "backend.main"
+    ],
+    "backend.agent.planner": [
+      "backend.agent.orchestrator"
+    ],
+    "backend.core": [],
+    "backend.core.config": [
+      "backend.agent.context_manager",
+      "backend.llm.openrouter"
+    ],
+    "backend.core.events": [],
+    "backend.core.exceptions": [
+      "backend.llm.openrouter"
+    ],
+    "backend.intelligence": [],
+    "backend.intelligence.dependency_analyzer": [],
+    "backend.intelligence.repository_scanner": [
+      "backend.agent.context_manager",
+      "backend.main"
+    ],
+    "backend.llm": [],
+    "backend.llm.openrouter": [
+      "backend.agent.orchestrator"
+    ],
+    "backend.main": [],
+    "backend.security": [],
+    "backend.security.approval_manager": [],
+    "backend.tools": [],
+    "backend.tools.filesystem": [],
+    "backups.stable-baseline-2026-11-24.openrouter-dashboard": [],
+    "project-config.dashboard_ui": [
+      "project-config.dashboard_ui.installer",
+      "project-config.dashboard_ui.render"
+    ],
+    "project-config.dashboard_ui.api": [
+      "project-config.dashboard_ui.render"
+    ],
+    "project-config.dashboard_ui.components": [
+      "project-config.dashboard_ui.installer",
+      "project-config.dashboard_ui.render"
+    ],
+    "project-config.dashboard_ui.installer": [],
+    "project-config.dashboard_ui.mascot": [],
+    "project-config.dashboard_ui.render": [],
+    "project-config.dashboard_ui.theme": [
+      "project-config.dashboard_ui.components",
+      "project-config.dashboard_ui.render"
+    ],
+    "project-config.dashboard_ui.utils": [
+      "project-config.dashboard_ui.installer",
+      "project-config.dashboard_ui.render"
+    ],
+    "project-config.openrouter-dashboard": []
+  },
+  "external_import_roots": [
+    "__future__",
+    "argparse",
+    "ast",
+    "dashboard_ui",
+    "dataclasses",
+    "datetime",
+    "functools",
+    "json",
+    "os",
+    "pathlib",
+    "re",
+    "shutil",
+    "struct",
+    "subprocess",
+    "sys",
+    "tempfile",
+    "time",
+    "typing",
+    "urllib",
+    "zlib"
+  ],
+  "unresolved_imports": [],
+  "parse_errors": [],
+  "skipped_python_files": 0
+}
